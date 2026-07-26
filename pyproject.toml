@@ -1,0 +1,7 @@
+[project]
+name = "envaudit-cli"
+version = "0.1.0"
+description = "Diff .env files against a required-key schema"
+requires-python = ">=3.10"
+authors = [{ name = "Jonas K." }]
+license = { text = "MIT" }
