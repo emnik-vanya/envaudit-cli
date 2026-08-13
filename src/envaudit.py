@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,6 +27,9 @@ class Issue:
     key: str
     detail: str
 
+    def as_dict(self) -> dict:
+        return {"code": self.code, "key": self.key, "detail": self.detail}
+
 
 @dataclass
 class Report:
@@ -35,6 +39,13 @@ class Report:
     @property
     def ok(self) -> bool:
         return not self.issues
+
+    def as_dict(self) -> dict:
+        return {
+            "ok": self.ok,
+            "keys_checked": self.keys_checked,
+            "issues": [issue.as_dict() for issue in self.issues],
+        }
 
 
 def _clean_value(raw: str) -> str:
@@ -104,6 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("env_file", help=".env file to inspect")
     parser.add_argument("schema_file", help="schema file, usually .env.example")
+    parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     parser.add_argument("--allow-empty", action="store_true", help="do not flag empty values")
     parser.add_argument("--ignore-extra", action="store_true", help="do not flag keys outside the schema")
     return parser
@@ -121,8 +133,11 @@ def main(argv=None) -> int:
     except (EnvFormatError, OSError) as exc:
         print(f"envaudit: {exc}", file=sys.stderr)
         return 2
-    for line in render_text(report):
-        print(line)
+    if args.json:
+        print(json.dumps(report.as_dict(), indent=2))
+    else:
+        for line in render_text(report):
+            print(line)
     return 0 if report.ok else 1
 
 
